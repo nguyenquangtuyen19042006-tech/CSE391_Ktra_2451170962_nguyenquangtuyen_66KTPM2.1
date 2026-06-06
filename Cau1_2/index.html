@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task List - Câu 1 & 2</title>
+
+    <link href="./bootstrap-5.3.8-dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="./themify-icons/themify-icons.css" rel="stylesheet">
+
+    <style>
+        body {
+            background-color: #f4f6f9;
+            /*Đặt màu nền xám nhạt (#f4f6f9) để làm 
+            nổi bật các thẻ task trắng*/
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            /*dùng font chữ 
+            Segoe UI hiện đại.*/
+        }
+
+        .btn-add-task {
+            background-color: #7A3EF8;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 8px 20px;
+            font-weight: 600;
+            /* .btn-add-task: Định dạng nút "Add Task" với màu chủ đạo là tím (#7A3EF8), bo tròn góc và chữ đậm.
+              */
+        }
+
+        .btn-add-task:hover {
+            background-color: #6027d7;
+            color: white;
+            /* .btn-add-task:hover giúp đổi sang màu tím đậm hơn khi rê chuột vào. */
+        }
+
+        .task-card {
+            border: none;
+            border-radius: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.02);
+            margin-bottom: 15px;
+            /* .task-card: Định dạng cho mỗi thẻ bọc một công việc: bỏ viền mặc định,
+             bo góc sâu (20px) và tạo đổ bóng mờ nhẹ (box-shadow) tạo cảm giác floating (nổi). */
+        }
+
+        .status-badge {
+            font-size: 13px;
+            font-weight: 500;
+            padding: 6px 16px;
+            border-radius: 8px;
+            display: inline-block;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            /* .status-badge: Nút bấm hiển thị trạng thái (To Do, In Progress, Done).
+              */
+        }
+
+        .status-badge:hover {
+            transform: scale(1.05);
+            opacity: 0.8;
+            /* Thêm hiệu ứng phóng to nhẹ (transform: scale(1.05)) 
+            và mờ đi một chút khi di chuột qua để báo hiệu có thể click được. */
+        }
+
+        /* Progress Circle Styles - Đường viền tròn */
+        .circle-progress {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: inline-block;
+            position: relative;
+            box-sizing: border-box;
+            /* .circle-progress: Tạo một vòng tròn nhỏ kích thước 
+            20x20px bằng CSS để biểu thị tiến độ trực quan: */
+        }
+
+        /* To Do - Vòng tròn trống */
+        .circle-progress.todo {
+            border: 2px solid #ccc;
+            background: transparent;
+            /* Vòng tròn rỗng với viền xám (#ccc). */
+        }
+
+        /* In Progress - Nửa vòng tròn */
+        .circle-progress.in-progress {
+            border: 2px solid #7A3EF8;
+            border-right-color: transparent;
+            border-bottom-color: transparent;
+            background: transparent;
+            /* .in-progress: Nửa vòng tròn màu tím
+             (ẩn viền phải và viền dưới bằng thuộc tính transparent). */
+        }
+
+        /* Done - Vòng tròn đầy */
+        .circle-progress.done {
+            border: 2px solid #7A3EF8;
+            background: transparent;
+            /* .done: Vòng tròn đầy đủ viền tím (kết hợp với gạch ngang chữ ở phần thẻ). */
+        }
+
+        .action-icon {
+            cursor: pointer;
+            font-size: 16px;
+            transition: color 0.2s;
+            /* .action-icon: Đổi con trỏ chuột thành dạng
+             bàn tay (pointer) khi rê vào các nút Sửa/Xóa. */
+        }
+
+        .action-icon:hover {
+            opacity: 0.8;
+        }
+
+        #addTaskModal {
+            display: none;
+            /* #addTaskModal: Mặc định ẩn form thêm task (display: none),
+             form này chỉ hiện lên khi có sự kiện click nút Add Task. */
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container mt-5" style="max-width: 750px;">
+        <!-- <div class="container mt-5" style="max-width: 750px;">: Khung chứa chính cho toàn bộ ứng dụng,
+         giới hạn độ rộng tối đa là 750px để giao diện tập trung, đẹp mắt và cách top một khoảng (mt-5). -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2 class="fw-bold m-0">Task List</h2>
+            <!-- <h2 class="fw-bold m-0">Task List</h2>: Tiêu đề ứng dụng,
+          font chữ in đậm và xóa margin mặc định. -->
+            <button class="btn btn-add-task" id="btnOpenModal">
+                <!-- <button class="btn btn-add-task" id="btnOpenModal">: Nút bấm
+                 để kích hoạt mở form thêm task mới. -->
+                <i class="ti-plus me-1" style="font-size: 12px;"></i> Add Task
+            </button>
+        </div>
+
+        <div id="taskListContainer"></div>
+        <!-- <div id="taskListContainer"></div>: Vùng chứa danh sách công việc. Đây là vùng trống cực kỳ
+     quan trọng,
+     nơi JavaScript sẽ tự động "bắn" mã HTML của các công việc vào đây. -->
+        <!-- Modal Add Task -->
+        <div class="card border-0 rounded-4 shadow-sm p-4 mt-5" style="background-color: white;" id="addTaskModal">
+            <!-- Tạo một khối hộp lớn (div) sử dụng các thuộc tính
+          của Bootstrap để làm khung cho form: biến nó thành một chiếc thẻ phẳng (card)
+          , không có viền (border-0), bo tròn mạnh 4 góc (rounded-4), đổ bóng mờ nhẹ (shadow-sm)
+          , tạo khoảng đệm bên trong rộng rãi (p-4), cách lề phía trên một khoảng (mt-5)
+          , ép màu nền trắng (background-color: white) và đặt tên định danh
+           là addTaskModal để JavaScript dễ dàng ẩn/hiện. -->
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <!-- Tạo một hàng ngang linh hoạt bằng Flexbox (d-flex),
+              đẩy hai thành phần con (tiêu đề và nút đóng) ra xa hai đầu sát mép
+               (justify-content-between), căn giữa chúng theo chiều dọc để không bị lệch
+                (align-items-center) và tạo khoảng cách với phần tử bên dưới một chút (mb-3). -->
+                <h5 class="fw-bold m-0">Add Task</h5>
+                <i class="ti-close text-muted action-icon" id="btnCloseModal" style="font-size: 14px;"></i>
+                <!-- <i class="ti-close ... " id="btnCloseModal"></i>: Icon dấu X 
+            nằm ở góc phải dùng để đóng form. -->
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label text-muted" style="font-size: 14px;">Task</label>
+                <input type="text" class="form-control p-2 bg-light border-0" id="taskInput"
+                    style="border-radius: 10px;" placeholder="Type your task here">
+                <!-- <input type="text" ... id="taskInput">: Ô nhập liệu tên công việc. -->
+                <small class="text-danger" id="errorMessage" style="display: none;"></small>
+                <!-- <small class="text-danger" id="errorMessage" style="display: none;"></small>: Dòng chữ màu đỏ
+             dùng để hiển 
+            thị thông báo lỗi khi người dùng nhập sai quy định (để ẩn mặc định). -->
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label text-muted" style="font-size: 14px;">Priority</label>
+                <!-- text-muted làm mờ chữ giảm độ tương phản form-label định dạng nhãn tiêu đề -->
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-outline-danger btn-sm px-3 priority-btn" data-priority="High"
+                        style="border-radius: 8px;">High</button>
+                    <button type="button" class="btn btn-outline-warning btn-sm px-3 priority-btn"
+                        data-priority="Medium"
+                        style="border-radius: 8px; color: #FFB020; border-color: #FFB020;">Medium</button>
+                    <button type="button" class="btn btn-outline-success btn-sm px-3 priority-btn" data-priority="Low"
+                        style="border-radius: 8px;">Low</button>
+                    <!-- data-priority="High/Medium/Low": Các nút chọn độ ưu tiên 
+                được gán thuộc tính data- để JavaScript nhận diện mức độ của công việc. -->
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end">
+                <button type="button" class="btn px-4 py-2 text-white" id="btnAddTask"
+                    style="background-color: #7A3EF8; border-radius: 10px; font-weight: 500;">Add</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="./bootstrap-5.3.8-dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Variables
+
+        let tasks = []; // Mảng rỗng dùng để lưu trữ danh sách các đối tượng (object) task.
+        let selectedPriority = 'High'; // Biến ghi nhớ độ ưu tiên đang được chọn, mặc định là High.
+        const STORAGE_KEY = 'taskListData'; // Tên của Key dùng để lưu trữ dữ liệu dưới LocalStorage của trình duyệt.
+        // DOM Elements
+        const taskInput = document.getElementById('taskInput');
+        const errorMessage = document.getElementById('errorMessage');
+        const btnAddTask = document.getElementById('btnAddTask');
+        const btnOpenModal = document.getElementById('btnOpenModal');
+        const btnCloseModal = document.getElementById('btnCloseModal');
+        const addTaskModal = document.getElementById('addTaskModal');
+        const taskListContainer = document.getElementById('taskListContainer');
+        const priorityButtons = document.querySelectorAll('.priority-btn');
+
+        // Event Listeners
+        btnOpenModal.addEventListener('click', openModal);
+        // btnOpenModal.addEventListener('click', openModal);: Click nút "Add Task" -> gọi hàm mở form.
+        btnCloseModal.addEventListener('click', closeModal);
+        // btnCloseModal.addEventListener('click', closeModal);: Click dấu "X" -> gọi hàm đóng form.
+        btnAddTask.addEventListener('click', addTask);
+        // btnAddTask.addEventListener('click', addTask);: Click nút "Add" -> gọi hàm xử lý thêm task.
+        taskInput.addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') addTask();
+        });
+        // taskInput.addEventListener('keypress', ...): Bắt sự kiện khi người dùng gõ phím
+        //  trong ô input, nếu gõ phím Enter (e.key === 'Enter')
+        //  thì tự động gọi hàm addTask() luôn mà không cần click chuột.
+
+        // Priority button selection
+        priorityButtons.forEach(btn => {
+            btn.addEventListener('click', function () {
+                priorityButtons.forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                selectedPriority = this.getAttribute('data-priority');
+                updatePriorityButtonStyle(this);
+            });
+        });
+        // priorityButtons.forEach(...): Duyệt qua 3 nút độ ưu tiên (High, Medium, Low). Khi click
+        //  vào nút nào, nó sẽ xóa class active ở các nút khác, thêm active vào nút vừa click, cập nhật
+        //  giá trị cho biến selectedPriority và đổi màu viền nút bấm qua hàm updatePriorityButtonStyle.
+        // Functions
+        function openModal() {
+            addTaskModal.style.display = 'block';
+            taskInput.focus();
+        }
+        // Đổi CSS của modal thành display = 'block' để hiện form
+        //  và tự động đưa con trỏ chuột vào ô nhập liệu (taskInput.focus()).
+        function closeModal() {
+            addTaskModal.style.display = 'none';
+            resetForm();
+        }
+        // closeModal(): Ẩn form đi (display = 'none') và gọi hàm resetForm().
+        function resetForm() {
+            taskInput.value = '';
+            errorMessage.style.display = 'none';
+            errorMessage.innerText = '';
+            selectedPriority = 'High';
+            priorityButtons.forEach(btn => btn.classList.remove('active'));
+            priorityButtons[0].classList.add('active');
+        }
+        // resetForm(): Xóa sạch chữ trong ô input, ẩn thông báo lỗi,
+        //  đưa độ ưu tiên mặc định về 'High' và đặt lại trạng thái kích hoạt cho nút High.
+        function addTask() {
+            const taskValue = taskInput.value.trim();
+            // Lấy giá trị từ ô input và dùng .trim() để loại bỏ các khoảng trắng thừa ở hai đầu câu.
+            errorMessage.style.display = 'none';
+            errorMessage.innerText = '';
+
+            // Validation
+            if (taskValue === '') {
+                showError('Lỗi: Tên Task không được để trống!');
+                return;
+            }
+
+            if (taskValue.length > 100) {
+                showError('Lỗi: Tên Task không được vượt quá 100 ký tự!');
+                return;
+            }
+
+            // Add task
+            const newTask = {
+                id: Date.now(), // Tạo ID duy nhất bằng cách lấy mốc thời gian hiện tại dưới dạng mili giây.
+                task: taskValue, // Nội dung vừa nhập.
+                priority: selectedPriority, // Độ ưu tiên đang chọn.
+                status: 'To Do' // Trạng thái ban đầu luôn là 'To Do'.
+            };
+
+            tasks.push(newTask);
+            // tasks.push(newTask): Đẩy đối tượng mới vào mảng dữ liệu chung.
+            saveTasks(); // **CAU 2: Lưu vào LocalStorage**
+            // saveTasks(): Lưu mảng mới cập nhật vào bộ nhớ trình duyệt.
+            renderTasks();
+            // renderTasks(): Vẽ lại danh sách công việc ra màn hình.
+            closeModal();
+            // closeModal(): Đóng form lại.
+        }
+
+        function showError(message) {
+            errorMessage.innerText = message;
+            errorMessage.style.display = 'block';
+        }
+
+        function saveTasks() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+        }
+        // saveTasks(): Mã hóa mảng tasks thành một chuỗi văn bản bằng JSON.stringify()
+        //  rồi lưu vào localStorage.
+        //  Dữ liệu này sẽ không bị mất đi ngay cả khi bạn F5 hoặc tắt trình duyệt.
+
+        // **CAU 2: Tải dữ liệu từ data.json hoặc LocalStorage**
+        async function loadTasks() {
+            // async function loadTasks(): Hàm bất đồng bộ dùng để lấy dữ liệu khi vừa tải trang:
+            try {
+                // Kiểm tra xem có dữ liệu trong LocalStorage không
+                const savedData = localStorage.getItem(STORAGE_KEY);
+                // Đầu tiên đọc từ localStorage.getItem(STORAGE_KEY).
+
+                if (savedData) {
+                    // Nếu có dữ liệu trong LocalStorage, sử dụng dữ liệu đó
+                    tasks = JSON.parse(savedData);
+                    // Nếu có dữ liệu cũ (savedData), giải mã chuỗi ngược
+                    //  thành mảng bằng JSON.parse() rồi gán vào tasks.
+                } else {
+                    // Nếu không, tải từ data.json
+                    const response = await fetch('./data.json');
+                    if (!response.ok) {
+                        throw new Error('Không thể tải file data.json');
+                    }
+                    tasks = await response.json();
+                    // Lưu dữ liệu vào LocalStorage sau lần đầu tải
+                    saveTasks();
+                }
+                // Nếu không có (lần đầu tiên mở app), hàm sẽ dùng lệnh fetch('./data.json') để đọc dữ liệu
+                //  mẫu từ một file JSON cục bộ.
+                //  Sau đó lưu dữ liệu mẫu này vào localStorage cho các lần dùng sau.
+            } catch (error) {
+                console.error('Lỗi khi tải dữ liệu:', error);
+                tasks = [];
+            }
+        }
+
+        function renderTasks() {
+            taskListContainer.innerHTML = '';
+
+            if (tasks.length === 0) {
+                taskListContainer.innerHTML = '<p class="text-center text-muted">Không có task nào. Hãy thêm task mới!</p>';
+                return;
+            }
+
+            tasks.forEach(task => {
+                const taskCard = createTaskCard(task);
+                taskListContainer.appendChild(taskCard);
+            });
+        }
+        // renderTasks(): Đầu tiên xóa sạch mọi nội dung cũ trong vùng chứa bằng innerHTML = ''. 
+        // Nếu mảng tasks rỗng, hiển thị dòng chữ báo "Không có task nào". Nếu có dữ liệu,
+        //  dùng vòng lặp forEach duyệt qua từng phần tử, truyền đối tượng task vào hàm createTaskCard()
+        //  để lấy ra thẻ HTML rồi gắn (appendChild) vào vùng chứa.
+
+        function createTaskCard(task) {
+            // createTaskCard(task): Hàm này nhận vào một đối
+            //  tượng task và tạo ra một phần tử div (thẻ card công việc).
+            const card = document.createElement('div');
+            card.className = 'card task-card';
+            card.id = `task-${task.id}`;
+
+            // Determine colors based on priority
+            const priorityColors = {
+                'High': { color: '#DC2626', bgColor: '#FEE2E2' },
+                'Medium': { color: '#FFB020', bgColor: '#FEF3C7' },
+                'Low': { color: '#16A34A', bgColor: '#DCFCE7' }
+             };
+            // Kiểm tra nếu trạng thái là 'Done', nó sẽ áp dụng thuộc tính CSS text-decoration:
+            //  line-through; color: #999; để gạch ngang tên công việc và làm mờ chữ.
+
+            const statusColors = {
+                'To Do': { color: 'black', bgColor: '#ccc' },
+                'In Progress': { color: 'black', bgColor: '#ccc' },
+                'Done': { color: 'black', bgColor: '#ccc' }
+            };
+            
+            // Gán trực tiếp các hàm xử lý sự kiện click của người dùng như changeStatus(${task.id}),
+            //  editTask(${task.id}),
+            //  deleteTask(${task.id}) vào thẳng các thẻ HTML bằng thuộc tính onclick.
+            const priorityColor = priorityColors[task.priority] || priorityColors['High'];
+            const statusColor = statusColors[task.status] || statusColors['To Do'];
+
+            const isCompleted = task.status === 'Done';
+
+            // Determine progress circle class
+            let progressClass = 'todo';
+            if (task.status === 'In Progress') {
+                progressClass = 'in-progress';
+            } else if (task.status === 'Done') {
+                progressClass = 'done';
+            }
+
+            card.innerHTML = `
+            <div class="card-body d-flex align-items-center justify-content-between p-3">
+                <div style="width: 35%;">
+                    <small class="text-muted d-block" style="font-size: 12px;">Task</small>
+                    <span class="fw-semibold" style="color: #333; ${isCompleted}">${task.task}</span>
+                </div>
+                <div style="width: 20%;">
+                    <small class="text-muted d-block" style="font-size: 12px;">Priority</small>
+                    <span class="fw-bold" style="color: ${priorityColor.color}; font-size: 14px;">${task.priority}</span>
+                </div>
+                <div class="text-center" style="width: 20%;">
+                    <span class="status-badge" style="background-color: ${statusColor.bgColor}; color: ${statusColor.color};" onclick="changeStatus(${task.id})">${task.status}</span>
+                </div>
+                <div class="d-flex align-items-center gap-3" style="width: 25%; justify-content: flex-end;">
+                    <span class="circle-progress ${progressClass}"></span>
+                    <i class="ti-pencil action-icon text-secondary" onclick="editTask(${task.id})" title="Edit"></i>
+                    <i class="ti-trash action-icon text-danger" onclick="deleteTask(${task.id})" title="Delete"></i>
+                </div>
+            </div>
+        `;
+
+            return card;
+        }
+
+      
+        function changeStatus(id) {
+            const task = tasks.find(t => t.id === id);
+            if (task) {
+                const statuses = ['To Do', 'In Progress', 'Done'];
+                const currentIndex = statuses.indexOf(task.status);
+                const nextIndex = (currentIndex + 1) % statuses.length;
+                task.status = statuses[nextIndex];
+                saveTasks(); // Lưu khi thay đổi status
+                renderTasks();
+            }
+        }
+        // changeStatus(id): Tìm công việc trong mảng bằng hàm .find(). Định nghĩa một vòng tuần hoàn
+        //  trạng thái: ['To Do', 'In Progress', 'Done']. Sử dụng công thức toán học tính chỉ số tiếp theo: 
+        //  nextIndex = (currentIndex + 1) % statuses.length. Việc này giúp trạng thái tự động
+        //  xoay vòng liên tục khi người dùng click vào badge trạng thái. Sau đó gọi hàm lưu và render lại.
+        function deleteTask(id) {
+            if (confirm('Bạn có chắc chắn muốn xóa task này?')) {
+                tasks = tasks.filter(task => task.id !== id);
+                saveTasks(); // Lưu khi xóa
+                renderTasks();
+            }
+        }
+        // deleteTask(id): Hiển thị hộp thoại xác nhận xóa của trình duyệt (confirm).
+        //  Nếu người dùng bấm OK, dùng hàm .filter() để giữ lại tất cả các task có ID khác với ID cần xóa
+        //  (bản chất là loại bỏ task cần xóa ra khỏi mảng), rồi lưu dữ liệu và vẽ lại giao diện.
+        function editTask(id) {
+            const task = tasks.find(t => t.id === id);
+            if (task) {
+                alert('Chức năng edit: ' + task.task);
+            }
+        }
+        // editTask(id): Hiện tại hàm này mới chỉ ở mức cơ bản là hiển thị một hộp thoại thông báo tên
+        //  công việc cần sửa (alert), chưa được phát triển tính năng sửa đổi trực tiếp.
+        function updatePriorityButtonStyle(button) {
+            const priority = button.getAttribute('data-priority');
+            const colors = {
+                'High': '#DC2626',
+                'Medium': '#FFB020',
+                'Low': '#16A34A'
+            };
+            button.style.borderColor = colors[priority];
+            button.style.color = colors[priority];
+        }
+
+        // Close modal when clicking outside
+        window.addEventListener('click', function (e) {
+            if (e.target === addTaskModal) {
+                closeModal();
+            }
+        });
+        // window.addEventListener('click', ...): Lắng nghe lượt click trên toàn màn hình,
+        //  nếu người dùng click trúng vùng trống
+        //  bên ngoài form (e.target === addTaskModal), ứng dụng sẽ tự động đóng form lại.
+        // Initialize - sử dụng async để tải dữ liệu
+        (async function () {
+            await loadTasks(); // **CAU 2: Tải dữ liệu từ data.json hoặc LocalStorage**
+            renderTasks();
+        })();
+        // (async function() { ... })(): Đây là hàm IIFE (Hàm tự kích hoạt).
+        //  Ngay khi file HTML này được tải xong xuôi trên trình duyệt, hàm này sẽ lập tức chạy
+        //   lệnh await loadTasks() để tải dữ liệu lên, sau đó gọi renderTasks()
+        //  để hiển thị danh sách công việc ngay lập tức cho người dùng nhìn thấy.
+    </script>
+</body>
+
+</html>
